@@ -35,7 +35,8 @@
     "docs/tutorials/01-training-night.md",
     "docs/tutorials/02-terms-and-results.md",
     ".github/CODEOWNERS",
-    "docs/local-scenes.md"
+    "docs/local-scenes.md",
+    "docs/restart-2026-12-01.md"
   ],
   "allowed_trees": [
     ".github/",
