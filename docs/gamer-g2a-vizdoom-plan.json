@@ -1,0 +1,104 @@
+{
+  "schema_version": 2,
+  "phase": "formal",
+  "game": "defend_the_line",
+  "seeds": [
+    20261210,
+    20269129,
+    20277048,
+    20284967,
+    20292886,
+    20300805,
+    20308724,
+    20316643,
+    20324562,
+    20332481,
+    20340400,
+    20348319,
+    20356238,
+    20364157,
+    20372076,
+    20379995,
+    20387914,
+    20395833,
+    20403752,
+    20411671
+  ],
+  "max_steps": 350,
+  "protocol": {
+    "clock": "pdq",
+    "render": [
+      1280,
+      720
+    ],
+    "resize": [
+      854,
+      480
+    ],
+    "history_len": 5,
+    "history_reasoning_len": 0,
+    "temperature": 1,
+    "max_tokens": 96,
+    "reasoning_max_tokens": 2048,
+    "reasoning_style": "free",
+    "mouse_mode": "projective",
+    "request_seed_policy": "sha256-episode-step-v1",
+    "history_representation": "official-raw-body-not-normalized-execution"
+  },
+  "models": {
+    "08": {
+      "fingerprint": "ed679f4172207776e6aa8e63915c3645721f62a38aef7c1ce3fd82a96241c87c",
+      "served_name": "gamer-g2a-08-formal-v1"
+    },
+    "2b": {
+      "fingerprint": "89165c0c9fc00f13fa700152ea0c0f1e64b26af94f06a760d1fc6daaa92bb305",
+      "served_name": "gamer-g2a-2b-formal-v1"
+    }
+  },
+  "actor_sources": {
+    "vizdoom_policy.py": "16e6de2a9edc8c5a7f4565c1b8cf7ff0130fc44a51e0bfd65af0f9e8ae49dfdc",
+    "vizdoom_probe.py": "2464440789090daf94e9a0d940f5b0e3a082104f7a668cdd8321b1540ab41046",
+    "vizdoom_contract.py": "2793e87902014a1d74b5c629731683d60ef7f9f28b196cfc075d455640971bd6",
+    "data.py": "0817e98936f2a88daeaeca8714efd4cd784bb8752f1bbe86711956e4a6d67734"
+  },
+  "scope": "single official defend_the_line task; 20 paired seeds; raw original CPT; paused subset",
+  "server": {
+    "dtype": "bfloat16",
+    "max_model_len": 24576,
+    "max_num_seqs": 1,
+    "enforce_eager": true,
+    "gpu_memory_utilization": {
+      "08": 0.55,
+      "2b": 0.6
+    },
+    "startup_seconds": 240,
+    "request_timeout": 120,
+    "launcher_sha256": "ec6518a3f15de76bfc4d4e43ee873d5252d7365efcaf3f95b69dc11f47c00a78"
+  },
+  "preregistration": {
+    "seed_rule": "20261210 + 7919*i, i=0..19; no formal results inspected",
+    "controls": [
+      "idle",
+      "fire"
+    ],
+    "baseline_acceptance": "all 80 planned episodes complete and independently replayed; no service/engine errors",
+    "g1b_gate": {
+      "paired_idle_mean_reward_delta_gt": 0,
+      "paired_idle_strict_wins_at_least": 11,
+      "actual_attack_tics_total_gt": 0,
+      "requires_all_20_model_and_paired_control_episodes": true
+    },
+    "interpretation": "local operational gate only; low score can be a valid measured baseline; no population/general-game claim",
+    "errors": "stop matrix on infrastructure/error; retain partial artifacts; do not zero-fill, retry or replace seeds",
+    "order": "seed order ascending; actors 08,2b for even index and 2b,08 for odd index",
+    "budgets": {
+      "request_seconds": 120,
+      "job_seconds": 1200,
+      "latest_job_start_utc": "2026-12-01T22:30:00+00:00",
+      "output_boundary_stop_gib": 20,
+      "physical_disk_min_free_gib": 25,
+      "boundary_check": "before each job; a started job can exceed output boundary by one episode"
+    },
+    "latency": "perf_counter_ns: RGB image ready -> engine.step call start/end; HTTP interval and warmup separately; no OS input claim"
+  }
+}
