@@ -14,6 +14,7 @@ from scripts.training.gamer_probe import render_prompt
 from scripts.training.metrics import action_signature
 from scripts.training.gamer_randomization import request_seed
 from scripts.training.gamer_tensors import tensor_fingerprints
+from scripts.training.gamer_constraints import TokenGrammar,validate_decoder_condition
 
 
 def validate_encoded_input(row,rendered,ids,grids,sizes,tensor_hashes=None):
@@ -25,7 +26,23 @@ def validate_encoded_input(row,rendered,ids,grids,sizes,tensor_hashes=None):
                 'actual model-input tensor fingerprint mismatch')
 
 
-def verify_rows(manifest, rows, references):
+def validate_decoder_record(row,condition,vocabulary):
+    mode=condition.get('decoder','none')
+    require(row.get('decoder','none')==mode,'saved decoder differs from frozen condition')
+    if mode=='none':
+        require(row.get('constraint') is None,'unconstrained request contains a forged constraint record')
+        return
+    require(vocabulary is not None and row.get('constraint') is not None,'constraint vocabulary/trace missing')
+    record=row['constraint']
+    require(record['mode']==mode,'constraint record mode mismatch')
+    actual=vocabulary.validate_ids(row['generated_ids'],record['trace'],require_complete=False)
+    require(all(record[k]==v for k,v in actual.items()),'constraint completion metadata mismatch')
+    require(row['action_complete']==record['complete'],'action/grammar completion mismatch')
+    require(abs(record['processor_ms']-sum(r['processor_ms'] for r in record['trace']))<1e-6,
+            'constraint timing aggregate mismatch')
+
+
+def verify_rows(manifest, rows, references, constraint_vocabulary=None):
     cases = {c['case_id']: c for c in manifest['cases']}
     conditions = {c['id']: c for c in manifest['conditions']}
     expected = {(case['case_id'], condition['id'], seed)
@@ -37,6 +54,8 @@ def verify_rows(manifest, rows, references):
     groups, strata, seeds, failures, replayed = defaultdict(list), defaultdict(list), defaultdict(list), [], {}
     for row in rows:
         case, condition = cases[row['case_id']], conditions[row['condition']]
+        validate_decoder_condition(condition,case)
+        validate_decoder_record(row,condition,constraint_vocabulary)
         require(row.get('runtime_error') is None, 'runtime failure prevents a complete audit')
         actual_seed=request_seed(row['seed'],case['case_id'],manifest.get('seed_policy','shared-v1'))
         if manifest.get('seed_policy') or 'request_seed' in row:
@@ -50,9 +69,14 @@ def verify_rows(manifest, rows, references):
             require(math.isfinite(row[key]) and abs(row[key]-value) < 1e-6, 'timing aggregate mismatch')
         reference = references[case['case_id']]
         score['reference_match'] = score['strict_valid'] and action_signature(score['action']) == action_signature(reference['action'])
+        score['last_actual_action_match']=bool(row['history_count'] and score['strict_valid'] and
+             action_signature(score['action'])==action_signature(case['history'][-1]['action']))
         score.update(total_ms=row['total_ms'], input_tokens=row.get('input_tokens'),
                      allocated=row['peak_cuda_allocated_mib'], reserved=row['peak_cuda_reserved_mib'],
-                     cap_reached=row.get('cap_reached', False))
+                     cap_reached=row.get('cap_reached', False),history_count=row['history_count'],
+                     constraint_ms=(row.get('constraint') or {}).get('processor_ms',0),
+                     constraint_complete=(row.get('constraint') or {}).get('complete',False),
+                     constrained=condition.get('decoder','none')!='none')
         groups[condition['id']].append(score)
         strata[condition['id'] + ':' + case['task']].append(score)
         seeds[condition['id'] + ':' + str(row['seed'])].append(score)
@@ -61,15 +85,28 @@ def verify_rows(manifest, rows, references):
             failures.append(dict(case_id=row['case_id'], seed=row['seed'], condition=condition['id'], rejection=score['rejection']))
     def summary(values):
         times = sorted(v['total_ms'] for v in values)
-        return {'requests': len(values), **{k: sum(bool(v[k]) for v in values)
+        result={'requests': len(values), **{k: sum(bool(v[k]) for v in values)
                 for k in ['strict_valid', 'control_valid', 'noop', 'reference_match', 'cap_reached']},
                 'total_ms_p50': statistics.median(times),
                 'total_ms_p95': times[math.ceil(.95*len(times))-1],
                 'max_allocated_mib': max(v['allocated'] for v in values),
                 'max_reserved_mib': max(v['reserved'] for v in values)}
+        if any(v['history_count'] for v in values):
+            result['last_actual_action_match']=sum(v['last_actual_action_match'] for v in values)
+        if any(v['constrained'] for v in values):
+            result.update(constraint_requests=sum(v['constrained'] for v in values),
+                          constraint_complete=sum(v['constraint_complete'] for v in values),
+                          constraint_ms_p50=statistics.median(v['constraint_ms'] for v in values))
+        return result
     pairs = {}
-    for left, right in [('stock','explicit'), ('explicit','greedy'), ('explicit','nothink'),
-                        ('history0','history1'), ('history1','history3'), ('history3','history3-nothink')]:
+    comparisons=manifest.get('comparison_pairs',[('stock','explicit'), ('explicit','greedy'), ('explicit','nothink'),
+                        ('history0','history1'), ('history1','history3'), ('history3','history3-nothink')])
+    if 'comparison_pairs' in manifest:
+        require(all(isinstance(pair,(list,tuple)) and len(pair)==2 and all(c in conditions for c in pair) and pair[0]!=pair[1]
+                    and conditions[pair[0]]['panel']==conditions[pair[1]]['panel'] for pair in comparisons),
+                'invalid frozen comparison pair')
+        require(len({tuple(pair) for pair in comparisons})==len(comparisons),'duplicate frozen comparison pair')
+    for left, right in comparisons:
         if left not in groups or right not in groups: continue
         items = [(value, replayed[(cid, seed, right)]) for (cid, seed, cond), value in replayed.items()
                  if cond == left and (cid,seed,right) in replayed]
@@ -88,6 +125,8 @@ def verify_rows(manifest, rows, references):
 def audit_files(manifest_path, references_path, template_path, model_path, run_paths, source_root, expected_sha, verify_input_tensors=False):
     require(sha256_file(manifest_path) == expected_sha, 'frozen manifest identity mismatch')
     manifest = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
+    from scripts.training.gamer_constraint_cases import validate_selection
+    validate_selection(manifest)
     references = json.loads(Path(references_path).read_text(encoding='utf-8'))
     require(sha256_file(template_path) == manifest['template_sha256'], 'template changed')
     template = Path(template_path).read_text(encoding='utf-8')
@@ -112,6 +151,10 @@ def audit_files(manifest_path, references_path, template_path, model_path, run_p
         from transformers import AutoProcessor
         torch.set_num_threads(1)
         processor=AutoProcessor.from_pretrained(model_path,local_files_only=True,trust_remote_code=False)
+    constraint_vocabulary=None
+    if any(c.get('decoder','none')!='none' for c in manifest['conditions']):
+        require(processor is not None,'constrained run audit requires --verify-input-tensors')
+        constraint_vocabulary=TokenGrammar.from_tokenizer(processor.tokenizer)
     all_rows, evidence, seen_runs = [], [], set()
     for path in map(Path, run_paths):
         config = json.loads((path / 'config.json').read_text(encoding='utf-8'))
@@ -120,6 +163,9 @@ def audit_files(manifest_path, references_path, template_path, model_path, run_p
         seen_runs.add(run_key)
         require(config['manifest_sha256'] == expected_sha and config['manifest'] == manifest, 'run input manifest changed')
         require(config['model'] == identity, 'model identity changed')
+        if constraint_vocabulary is not None:
+            require(config['constraint_vocabulary']['fingerprint']==constraint_vocabulary.fingerprint,
+                    'constraint vocabulary identity changed')
         for name, digest in config['source_sha256'].items():
             require(sha256_file(Path(source_root) / name) == digest, 'executed source snapshot changed')
         marker = json.loads((path / 'complete.json').read_text(encoding='utf-8'))
@@ -158,7 +204,7 @@ def audit_files(manifest_path, references_path, template_path, model_path, run_p
         all_rows.extend(rows)
         evidence.append({'run':path.name,'config_sha256':sha256_file(path/'config.json'),
                          'results_sha256':sha256_file(path/'results.jsonl'),'load_ms':config['load_ms']})
-    report = verify_rows(manifest,all_rows,references)
+    report = verify_rows(manifest,all_rows,references,constraint_vocabulary)
     report.update(manifest_sha256=expected_sha, references_sha256=sha256_file(references_path),
                   evidence=evidence, model_fingerprint=identity['fingerprint'],
                   token_grid_reconstruction=verify_input_tensors,unique_encoded_inputs=len(input_cache),

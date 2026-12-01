@@ -1,5 +1,7 @@
 # 文档入口
 
+- **G1 完整六组控制约束与规模对照：**[冻结设计、结果和审计](gamer-g1-constrained-decoding.md)，[初学者第06篇](tutorials/06-gamer-constraints-and-scale.md)。约束合规与原模型任务判断分别统计，离线反事实不算实际回合。
+
 - **G1 后续控制/历史对照：**[冻结设计、实际结果和审计](gamer-g1-controls-history.md)，明确规则未稳定改善，空动作与复述历史单列；[初学者第05篇](tutorials/05-gamer-controls-history.md)。G1整体未通过。
 
 - **G1 首次真实推理：**[结果、失败与复现命令](gamer-g1.md)。格式 3/3、控制合规 1/3，G1 整体未通过；[初学者第04篇](tutorials/04-gamer-first-inference.md)。

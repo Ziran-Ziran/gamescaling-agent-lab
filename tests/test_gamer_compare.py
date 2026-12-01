@@ -25,5 +25,14 @@ class GamerCompareTests(unittest.TestCase):
         self.assertTrue(result['control_valid']); self.assertTrue(result['noop'])
         self.assertFalse(m.assess('<think>unfinished', c)['strict_valid'])
 
+    def test_retained_panel_without_active_conditions_has_no_requests(self):
+        manifest={'cases':[{'case_id':'unused','panel':'controls'},
+                           {'case_id':'current','panel':'history'}],
+                  'conditions':[{'id':'past','panel':'history','seeds':[3]}], 'seeds':[3,4]}
+        self.assertEqual(list(self.api().planned_requests(manifest,'controls',3)),[])
+        self.assertEqual(list(self.api().planned_requests(manifest,'history',4)),[])
+        self.assertEqual(list(self.api().planned_requests(manifest,'history',3)),
+                         [(manifest['cases'][1],manifest['conditions'][0],3)])
+
 
 if __name__ == '__main__': unittest.main()

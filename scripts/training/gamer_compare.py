@@ -12,6 +12,7 @@ from scripts.training.gamer_cases import EXPLICIT, build_messages, validate_case
 from scripts.training.gamer_probe import delimiter_ids, extract_action, render_prompt, validate_controls
 from scripts.training.gamer_randomization import request_seed
 from scripts.training.gamer_tensors import tensor_fingerprints
+from scripts.training.gamer_constraints import TokenGrammar,WASDLogitsProcessor,validate_decoder_condition
 
 
 def action_complete(text):
@@ -38,6 +39,7 @@ def digest_json(value):
 
 def planned_requests(manifest, panel, seed):
     conditions = [c for c in manifest['conditions'] if c['panel'] == panel and seed in c.get('seeds',manifest['seeds'])]
+    if not conditions:return
     for index, case in enumerate(c for c in manifest['cases'] if c['panel'] == panel):
         # Rotate order; no condition can be systematically cold or first.
         order = conditions[index % len(conditions):] + conditions[:index % len(conditions)]
@@ -62,12 +64,13 @@ def main():
     template = args.template.read_text(encoding='utf-8')
     jobs = list(planned_requests(manifest, args.panel, args.seed))
     require(jobs, 'empty comparison')
-    for case, _, _ in jobs:
+    for case, condition, _ in jobs:
         validate_case(case)
+        validate_decoder_condition(condition,case)
         for rgb in [case['rgb'], *[h['rgb'] for h in case['history']]]:
             require(sha256_file(rgb['path']) == rgb['sha256'], 'input image changed')
     args.output.mkdir(parents=True, exist_ok=False)
-    source_names = ['gamer_compare.py', 'gamer_cases.py', 'gamer_probe.py', 'gamer_randomization.py', 'gamer_tensors.py', 'hf_backend.py', 'formatting.py', 'data.py']
+    source_names = ['gamer_compare.py', 'gamer_cases.py', 'gamer_probe.py', 'gamer_randomization.py', 'gamer_tensors.py', 'hf_backend.py', 'formatting.py', 'data.py', 'gamer_constraints.py', 'gamer_constraint_cases.py']
     config = {'manifest_sha256': sha256_file(args.manifest), 'manifest': manifest,
               'source_sha256': {name: sha256_file(Path(__file__).parent / name) for name in source_names},
               'code_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
@@ -87,9 +90,18 @@ def main():
                                  for tag in ['<|action_start|>', '<|action_end|>']},
                   generation_config=backend.model.generation_config.to_dict())
     write_config()
+    vocabulary=None
+    if any(c.get('decoder','none')=='wasd-zero-v1' for _,c,_ in jobs):
+        compile_start=time.perf_counter_ns()
+        vocabulary=TokenGrammar.from_tokenizer(backend.processor.tokenizer)
+        config['constraint_vocabulary']={'fingerprint':vocabulary.fingerprint,'candidate_pieces':len(vocabulary.pieces),
+              'eos_token_id':vocabulary.eos_token_id,'excluded_ids':vocabulary.excluded_ids,
+              'build_ms':(time.perf_counter_ns()-compile_start)/1e6,
+              'order':'custom mask before temperature/top_k/top_p in pinned Transformers 5.14.1'}
+        write_config()
     torch = backend.torch
     from PIL import Image
-    from transformers import StoppingCriteria, StoppingCriteriaList
+    from transformers import StoppingCriteria, StoppingCriteriaList,LogitsProcessorList
     class EndAfterThink(StoppingCriteria):
         def __init__(self, length, prefill): self.length, self.prefill = length, prefill
         def __call__(self, input_ids, scores, **kwargs):
@@ -106,12 +118,14 @@ def main():
             row = {'case_id': case['case_id'], 'condition': condition['id'], 'seed': seed,
                    'messages_sha256': digest_json(messages), 'history_count': len(images)-1,
                    'image_sha256': [sha256_file(path) for path in paths],
-                   'runtime_error': None, 'precision': 'BF16', 'execution': 'none'}
+                   'runtime_error': None, 'precision': 'BF16', 'execution': 'none',
+                   'decoder':condition.get('decoder','none')}
             row['request_seed']=request_seed(seed,case['case_id'],manifest.get('seed_policy','shared-v1'))
             torch.manual_seed(row['request_seed'])
             torch.cuda.reset_peak_memory_stats()
             backend.synchronize()
             start_ns = time.perf_counter_ns()
+            processor=None;ids=[]
             try:
                 rendered = backend.processor.apply_chat_template(messages, tokenize=False,
                                 continue_final_message=True, add_generation_prompt=False)
@@ -129,12 +143,16 @@ def main():
                           'stopping_criteria': StoppingCriteriaList([EndAfterThink(length, prefill)]),
                           'pad_token_id': backend.processor.tokenizer.pad_token_id}
                 if condition['sample']: kwargs.update(manifest['sampling'])
+                if row['decoder']=='wasd-zero-v1':
+                    processor=WASDLogitsProcessor(vocabulary,length)
+                    kwargs['logits_processor']=LogitsProcessorList([processor])
                 with torch.inference_mode(): out = backend.model.generate(**batch, **kwargs)
                 backend.synchronize()
                 end_ns = time.perf_counter_ns()
                 ids = out[0, length:].tolist()
                 raw = backend.processor.tokenizer.decode(ids, skip_special_tokens=False)
                 text = prefill + raw
+                if processor is not None:row['constraint']=processor.finish(ids)
                 row.update(assess(text, case))
                 row.update(completion=raw, full_text=text, generated_ids=ids, generated_tokens=len(ids),
                     input_tokens=length, input_ids_sha256=digest_json(batch['input_ids'][0].tolist()),
@@ -146,8 +164,13 @@ def main():
                     action_complete=action_complete(text),
                     peak_cuda_allocated_mib=torch.cuda.max_memory_allocated()/1024**2,
                     peak_cuda_reserved_mib=torch.cuda.max_memory_reserved()/1024**2)
+                row['postprocess_ms']=(time.perf_counter_ns()-end_ns)/1e6
             except Exception as exc:
                 row['runtime_error'] = f'{type(exc).__name__}: {exc}'
+                if processor is not None:
+                    row['partial_generated_ids']=ids or processor.observed_ids
+                    row['partial_completion']=backend.processor.tokenizer.decode(row['partial_generated_ids'],skip_special_tokens=False)
+                    row['partial_constraint_trace']=processor.trace
             log.write(json.dumps(row) + '\n'); log.flush()
             print(json.dumps({k: row.get(k) for k in ['case_id', 'condition', 'strict_valid', 'control_valid', 'noop', 'total_ms', 'runtime_error']}), flush=True)
             if row['runtime_error']: raise SystemExit(1)
