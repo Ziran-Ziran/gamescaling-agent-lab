@@ -1,5 +1,7 @@
 # 文档入口
 
+- **G0 已交付：**[上游审计](upstream-audit.md)、[本地运行规格与下一步命令](local-reproduction.md)、[初学者第03篇](tutorials/03-gamer-g0.md)。G1 推理未验收。
+
 - **当前起点：[2026-12-01 重启与首个任务](restart-2026-12-01.md)**，含独立边界、术语与新对话提示词。
 
 本仓库当前为 Gamer Reproduction Lab，先本地复现公开组件；旧 GameScaling 训练、音频与延迟资料保留为历史证据。
