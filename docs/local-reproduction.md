@@ -4,6 +4,8 @@
 
 后续进展：用户授权开始下一步后，[G1 首次推理报告](gamer-g1.md)记录了实际 BF16 三帧生成与控制违规；本页保留 G0 当时的环境和候选规格，不将其改写成已做过的推理。
 
+再后续[G1 冻结对照](gamer-g1-controls-history.md)已验证真实过去历史输入、逐样本随机化和实际输入张量指纹；控制与任务能力仍未通过。新发现的既有WSL原生venv与旧挂载环境关键版本/源码相同，96次重放输出一致、启动更快；两边均保留，没有安装或改动权重。该发现只更新后续运行位置选择，不追改下方G0环境事实。初学者见[第05篇](tutorials/05-gamer-controls-history.md)。
+
 ## 当前设备与工具
 
 实际设备 `LAPTOP-8GS4N5SG`，Windows 当前用户 `ziran`；起始目录为原 gamescaling，目标独立仓库已核实为 `gamescaling-agent-lab`，origin 为 `Ziran-Ziran/gamescaling-agent-lab`，初始 HEAD `4d95247`、工作树干净。此信息只属于此次设备，不据主机名判断使用者。公开文档不保存私人绝对路径，后续命令从本仓库根运行。

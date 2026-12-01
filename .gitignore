@@ -122,3 +122,6 @@ Thumbs.db
 # Gamer G1 results and teaching.
 !/docs/gamer-g1.md
 !/docs/tutorials/04-gamer-first-inference.md
+
+!/docs/gamer-g1-controls-history.md
+!/docs/tutorials/05-gamer-controls-history.md
