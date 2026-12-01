@@ -6,6 +6,8 @@
 
 原神/蒙德源素材、独立场景副本、采集、模型、旧代码与失败结果保留在原位置；不因转向删除或覆盖，也不上传 Git。
 
+G2a已进入[官方ViZDoom环境与服务验证](docs/gamer-g2a-vizdoom.md)：六个CPU工程回合/609步已独立重放，原始0.8B/2B服务探针成功，正式模型成绩继续单独验收。教学见[第07篇](docs/tutorials/07-gamer-official-environment.md)。
+
 2026-12-01 [G1 首次保存帧推理](docs/gamer-g1.md)已实际完成：原生 BF16 三帧格式有效 3/3，任务控制合规仅 1/3；当时没有执行动作，G1整体未通过。该历史结论保留，当前按上方拆分验收推进。初学者见[第04篇](docs/tutorials/04-gamer-first-inference.md)。
 
 后续[G1 冻结控制与真实历史对照](docs/gamer-g1-controls-history.md)保留完整失败：明确规则未稳定改善控制合规，贪心大量空动作，专家历史有复述倾向；另完成逐样本种子敏感性、输入张量指纹及原生环境兼容核查。该轮没有游戏输入。初学者见[第05篇](docs/tutorials/05-gamer-controls-history.md)。

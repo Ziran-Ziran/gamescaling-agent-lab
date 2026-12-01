@@ -127,3 +127,6 @@ Thumbs.db
 !/docs/tutorials/05-gamer-controls-history.md
 !/docs/gamer-g1-constrained-decoding.md
 !/docs/tutorials/06-gamer-constraints-and-scale.md
+!/docs/gamer-g2a-vizdoom.md
+!/docs/gamer-g2a-vizdoom-plan.json
+!/docs/tutorials/07-gamer-official-environment.md
