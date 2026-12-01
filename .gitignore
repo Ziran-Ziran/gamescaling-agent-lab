@@ -113,3 +113,8 @@ Thumbs.db
 
 # Current project plan and beginner restart guide.
 !/docs/restart-2026-12-01.md
+
+# Gamer G0 audit and beginner record.
+!/docs/upstream-audit.md
+!/docs/local-reproduction.md
+!/docs/tutorials/03-gamer-g0.md
