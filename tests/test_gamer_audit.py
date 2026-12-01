@@ -76,5 +76,26 @@ class GamerAuditTests(unittest.TestCase):
         self.assertEqual(report['groups']['greedy']['requests'],1)
         self.assertEqual(report['paired']['explicit->greedy']['pairs'],1)
 
+    def test_explicit_frozen_pairs_are_scored_and_unknown_pairs_rejected(self):
+        m=self.api();manifest,rows,refs=fixture()
+        first=dict(manifest['conditions'][0],id='left');second=dict(first,id='right')
+        manifest['conditions']=[first,second];manifest['comparison_pairs']=[['left','right']]
+        rows=[dict(rows[0],condition='left'),dict(rows[0],condition='right')]
+        report=m.verify_rows(manifest,rows,refs)
+        self.assertEqual(report['paired']['left->right']['pairs'],1)
+        manifest['comparison_pairs']=[['left','missing']]
+        with self.assertRaises(ValueError):m.verify_rows(manifest,rows,refs)
+
+    def test_retained_inactive_panel_does_not_waive_active_coverage(self):
+        manifest,rows,refs=fixture()
+        inactive=copy.deepcopy(manifest['cases'][0])
+        inactive.update(panel='history',case_id='retained-history')
+        manifest['cases'].append(inactive);refs[inactive['case_id']]=dict(next(iter(refs.values())))
+        report=self.api().verify_rows(manifest,rows,refs)
+        self.assertEqual(report['requests'],1)
+        self.assertEqual(report['unique_cases'],2)
+        self.assertEqual(report['groups']['stock']['requests'],1)
+        with self.assertRaises(ValueError):self.api().verify_rows(manifest,[],refs)
+
 
 if __name__ == '__main__': unittest.main()

@@ -35,6 +35,10 @@
 
 这些是 importlib.metadata 与文件读取结果，没有导入 torch 或初始化 CUDA。专用环境通过 system-site-packages 看见旧 vLLM，不说明其与 Transformers 5.14.1 兼容。G1 首选 Transformers/SDPA 本地加载，禁止在该 overlay 中运行旧 vLLM，也不升级共享环境。Blackwell/CUDA 实际 kernel 兼容、BF16 与峰值内存仍须真实推理验收。
 
+## 后续状态更新（2026-12-01）
+
+下文的“不下载”“未执行”与302项测试属于G0完成时的审计记录。用户后续取消非必要的阶段禁令，当前以[完整六组约束与规模对照报告](gamer-g1-constrained-decoding.md)为准，不追改G0历史。本机已新增官方2B-S3固定快照`e64745f5385d6d82b8054ccd30ae96738fa739b8`，权重5443677680字节，SHA-256为`97018239265aed03c16afa0f2acb035a428a3e66195a20518cf3c14dcfe289e8`；旧0.8B与所有资产保留。没有因解除限制而自动启动云资源或游戏输入。
+
 ## 现有资产与身份
 
 盘点限本项目 output/local、既有 CPT 客户端及当前用户 HF cache，不全盘扫描；未发现不等于其他盘不存在。不搬移、覆盖或上传本地材料。
