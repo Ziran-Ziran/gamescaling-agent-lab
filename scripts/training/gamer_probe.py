@@ -22,7 +22,7 @@ def render_prompt(template, game, rules, bindings):
 
 
 def extract_action(full_text):
-    match = re.fullmatch(r'<think>(?:(?!</?think>|<\|action_).)*</think>\s*(<\|action_start\|>.*?<\|action_end\|>)\s*',
+    match = re.fullmatch(r'<think>(?:(?!</?think>).)*</think>\s*(<\|action_start\|>.*?<\|action_end\|>)\s*',
                          full_text, flags=re.S)
     require(match is not None, 'expected closed reasoning followed by one complete action')
     return strict_action(match[1])

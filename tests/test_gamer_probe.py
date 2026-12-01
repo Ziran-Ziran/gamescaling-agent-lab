@@ -13,6 +13,7 @@ class GamerProbeTests(unittest.TestCase):
         self.assertEqual(m.extract_action('<think>plan</think>\n' + a), a)
         self.assertEqual(m.extract_action('<think></think>' + a), a)
         self.assertEqual(m.extract_action('<think>3 > 2 and x < 5</think>' + a), a)
+        self.assertEqual(m.extract_action('<think>The format is <|action_start|>X Y Z ; ...<|action_end|></think>' + a), a)
         for bad in ['<think>unclosed' + a, a + ' extra', a + a,
                     '<think></think>' + a.replace('0 0 0', '1001 0 0'),
                     '<think></think>' + a.replace(' W ', ' mystery ')]:

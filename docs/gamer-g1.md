@@ -1,5 +1,7 @@
 # Gamer G1：首次本地 CPT 保存帧验证
 
+后续证据见[控制与真实历史冻结对照](gamer-g1-controls-history.md)：修正思考段引用动作标签的解析边界，保留本页原三帧结论，新增随机化敏感性及实际历史审计，不以新抽样替换旧失败。
+
 实验日期、报告日期：2026-12-01。对应 [Issue #46](https://github.com/Ziran-Ziran/gamescaling-agent-lab/issues/46)，承接 [G0 审计](upstream-audit.md)和[最小规格](local-reproduction.md)。用户要求开始下一步后，执行有时限的现有权重推理；不训练、不下载权重、不启动云资源或游戏输入。
 
 **结果：真实 BF16 模型完成三张保存帧生成，语法有效 3/3，任务控制规则合规仅 1/3。** 公开 CPT 输入输出链路已验证；G1 整体尚未验收，不进入 G2。全部为既有自有玩具环境保存帧，不是星铁 Gamer、官方 Streaming-vLLM 或商业游戏任务复现。
