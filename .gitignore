@@ -110,3 +110,6 @@ Thumbs.db
 
 # Extracted scenes, local catalogs, bindings and per-project UE workspaces.
 /local/
+
+# Current project plan and beginner restart guide.
+!/docs/restart-2026-12-01.md

@@ -1,6 +1,8 @@
 # 文档入口
 
-GameScaling Agent Lab 只承担GameScaling 模型训练、多模态输入与低延迟决策。
+- **当前起点：[2026-12-01 重启与首个任务](restart-2026-12-01.md)**，含独立边界、术语与新对话提示词。
+
+本仓库当前为 Gamer Reproduction Lab，先本地复现公开组件；旧 GameScaling 训练、音频与延迟资料保留为历史证据。
 
 - **初学者先读：[学习入口](tutorials/00-learning-guide.md)**，含实际实验经过、术语解释和成绩解读；后续随里程碑更新。
 
