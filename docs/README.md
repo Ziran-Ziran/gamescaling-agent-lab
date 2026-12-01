@@ -1,5 +1,7 @@
 # 文档入口
 
+- **当前下一项G2a：**[研究计划与执行清单](research-plan.md)、[阶段路线图](roadmap.md)、[恢复任务提示词](restart-2026-12-01.md)。G1a有限接口证据收口，G1b官方任务能力待测；优先审查ViZDoom暂停式子集，可靠低分也可形成基线。教学见[第06篇计划修正](tutorials/06-gamer-constraints-and-scale.md#计划修正2026-12-01)。本次只调整计划，未运行官方回合。
+
 - **G1 完整六组控制约束与规模对照：**[冻结设计、结果和审计](gamer-g1-constrained-decoding.md)，[初学者第06篇](tutorials/06-gamer-constraints-and-scale.md)。约束合规与原模型任务判断分别统计，离线反事实不算实际回合。
 
 - **G1 后续控制/历史对照：**[冻结设计、实际结果和审计](gamer-g1-controls-history.md)，明确规则未稳定改善，空动作与复述历史单列；[初学者第05篇](tutorials/05-gamer-controls-history.md)。G1整体未通过。
