@@ -118,3 +118,7 @@ Thumbs.db
 !/docs/upstream-audit.md
 !/docs/local-reproduction.md
 !/docs/tutorials/03-gamer-g0.md
+
+# Gamer G1 results and teaching.
+!/docs/gamer-g1.md
+!/docs/tutorials/04-gamer-first-inference.md

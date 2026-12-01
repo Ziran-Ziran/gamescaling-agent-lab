@@ -2,6 +2,8 @@
 
 审计与记录日期：2026-12-01。执行范围为只读盘点、文件哈希、包元数据和离线测试。本次没有模型下载、模型加载/GPU 推理、训练、云资源或游戏输入。公开范围见 [上游审计](upstream-audit.md)，初学者解释见 [第03篇](tutorials/03-gamer-g0.md)。
 
+后续进展：用户授权开始下一步后，[G1 首次推理报告](gamer-g1.md)记录了实际 BF16 三帧生成与控制违规；本页保留 G0 当时的环境和候选规格，不将其改写成已做过的推理。
+
 ## 当前设备与工具
 
 实际设备 `LAPTOP-8GS4N5SG`，Windows 当前用户 `ziran`；起始目录为原 gamescaling，目标独立仓库已核实为 `gamescaling-agent-lab`，origin 为 `Ziran-Ziran/gamescaling-agent-lab`，初始 HEAD `4d95247`、工作树干净。此信息只属于此次设备，不据主机名判断使用者。公开文档不保存私人绝对路径，后续命令从本仓库根运行。

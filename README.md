@@ -2,9 +2,11 @@
 
 **当前目标（2026-12-01）：先在本地复现 Gamer 的公开组件与实际任务链路，再研究长期记忆、实时执行和后训练。** 与 SITP、SLAM 和 UE5 完全独立。暂保留 gamescaling-agent-lab 仓库 URL 与旧代码标识以兼容历史；旧多模态/玩具训练结果保留，但不算 Gamer 复现。
 
-先读[研究计划](docs/research-plan.md)、[当前路线图](docs/roadmap.md)和[重启与首个任务](docs/restart-2026-12-01.md)。G0 审计见[公开组件与固定版本](docs/upstream-audit.md)及[本地最小复现规格](docs/local-reproduction.md)；公开 CPT 可作为下一步起点，G1 模型推理与完整星铁 Gamer 均未验收。两个项目分别开发、评测和发布，不互相等待；共享机器的重任务互斥运行。
+先读[研究计划](docs/research-plan.md)、[当前路线图](docs/roadmap.md)和[重启与首个任务](docs/restart-2026-12-01.md)。G0 审计见[公开组件与固定版本](docs/upstream-audit.md)及[本地最小复现规格](docs/local-reproduction.md)；公开 CPT 可作为下一步起点，G1 整体与完整星铁 Gamer 均未验收。两个项目分别开发、评测和发布，不互相等待；共享机器的重任务互斥运行。
 
 原神/蒙德源素材、独立场景副本、采集、模型、旧代码与失败结果保留在原位置；不因转向删除或覆盖，也不上传 Git。
+
+2026-12-01 [G1 首次保存帧推理](docs/gamer-g1.md)已实际完成：原生 BF16 三帧格式有效 3/3，任务控制合规仅 1/3；没有执行动作。G1 整体验收仍未通过，不进入 G2。初学者见[第04篇](docs/tutorials/04-gamer-first-inference.md)。
 
 ## 可复用的既有实现与证据边界
 
